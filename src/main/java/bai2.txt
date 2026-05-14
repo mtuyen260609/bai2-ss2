@@ -1,0 +1,41 @@
+PHẦN 1 - PHÂN TÍCH LOGIC: POST VÀ PUT
+
+1) Khác biệt cơ bản giữa POST và PUT
+
+- POST:
+  Dùng để tạo mới tài nguyên trong một collection (ví dụ: /api/customers).
+  POST không có tính idempotent. Nghĩa là nếu gửi lại cùng một request nhiều lần,
+  hệ thống có thể tạo ra nhiều bản ghi khác nhau.
+
+- PUT:
+  Dùng để cập nhật (hoặc thay thế) một tài nguyên cụ thể theo ID
+  (ví dụ: /api/customers/{id}).
+  PUT có tính idempotent. Nghĩa là gọi lặp lại cùng dữ liệu nhiều lần thì
+  trạng thái cuối cùng của hệ thống vẫn như nhau.
+
+2) Vì sao dùng POST cho cả tạo mới và cập nhật dễ gây trùng dữ liệu?
+
+Trong đoạn code ban đầu, API dùng POST cho cả 2 mục đích.
+Khi client gửi dữ liệu có id để cập nhật mà hệ thống không tìm thấy bản ghi tương ứng,
+code lại thêm mới vào danh sách (customers.add(customer)).
+Điều này làm request “cập nhật” bị biến thành “tạo mới”, gây trùng lặp và sai lệch dữ liệu.
+Khi người dùng bấm cập nhật nhiều lần/nhanh, lỗi càng dễ xảy ra.
+
+
+PHẦN 2 - THỰC THI
+
+Đã tách đúng thành 2 API riêng:
+
+1) POST /api/customers
+- Chỉ dùng để tạo mới khách hàng.
+- Server tự sinh id mới.
+- Trả về HTTP 201 Created.
+
+2) PUT /api/customers/{id}
+- Chỉ dùng để cập nhật khách hàng đã tồn tại.
+- Nếu không tìm thấy khách hàng theo id thì trả về HTTP 404 Not Found.
+- Nếu tìm thấy thì cập nhật dữ liệu và trả về HTTP 200 OK.
+
+Kết quả:
+- Không còn tình trạng request cập nhật tạo ra bản ghi mới ngoài ý muốn.
+- Hành vi API đúng với quy tắc nghiệp vụ và đúng ngữ nghĩa HTTP method.
